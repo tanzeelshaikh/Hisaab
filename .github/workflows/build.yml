@@ -19,7 +19,9 @@ jobs:
       - name: Locate project (unzip if a zip is committed)
         shell: bash
         run: |
-          ZIP=$(ls -1 *.zip 2>/dev/null | head -n 1 || true)
+          echo "Files in repo root:"; ls -la
+          ZIP=""
+          if [ -f hisab-kitab-fixed.zip ]; then ZIP="hisab-kitab-fixed.zip"; else ZIP=$(ls -1t *.zip 2>/dev/null | head -n 1 || true); fi
           if [ -n "$ZIP" ]; then
             echo "Unpacking $ZIP"
             rm -rf _project && mkdir _project
@@ -28,9 +30,14 @@ jobs:
           else
             ROOT="."
           fi
-          SETTINGS=$(find "$ROOT" -name settings.gradle.kts -not -path "*/node_modules/*" | head -n 1)
-          if [ -z "$SETTINGS" ]; then echo "settings.gradle.kts not found"; exit 1; fi
+          SETTINGS=$(find "$ROOT" -name settings.gradle.kts -not -path "*/node_modules/*" | head -n 1 || true)
+          if [ -z "$SETTINGS" ]; then
+            { echo "### Project not found"; echo "No settings.gradle.kts in the repo or zip. Upload hisab-kitab-fixed.zip to the repo root."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+          echo "Project dir: $(dirname "$SETTINGS")"
+          ls "$(dirname "$SETTINGS")/app/src/main/res/font"
 
       - uses: actions/setup-java@v4
         with:
